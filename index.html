@@ -132,9 +132,7 @@
       consent: document.getElementById("consent").checked
     }).then(function (res) {
       if (res.error) throw res.error;
-      document.getElementById("form-view").hidden = true;
-      document.getElementById("thanks-view").hidden = false;
-      window.scrollTo(0, 0);
+      show("thanks");
     }).catch(function (x) {
       console.error(x);
       err.textContent = "Жіберу сәтсіз болды. Қайталап көріңіз.";
@@ -175,15 +173,30 @@
     });
   }
 
+  /* ---------- экрандар ----------
+     Телефон Telegram-ға ауысқанда браузер бетті қайта жүктеуі мүмкін.
+     Сондықтан жіберілгенін есте сақтап, қайта ашқанда форманы емес,
+     алғыс экранын / жалпы көріністі көрсетеміз. */
+  var KEY = "interstellar-stage";
   var watching = false;
+
+  function show(stage) {
+    try { localStorage.setItem(KEY, stage); } catch (e) {}
+    document.getElementById("form-view").hidden = stage !== "form";
+    document.getElementById("thanks-view").hidden = stage !== "thanks";
+    document.getElementById("overview-view").hidden = stage !== "overview";
+    window.scrollTo(0, 0);
+    if (stage === "overview" && !watching) { watching = true; A.watch(renderOverview); }
+  }
+
   document.getElementById("gift").addEventListener("click", function () {
-    setTimeout(function () {
-      document.getElementById("thanks-view").hidden = true;
-      document.getElementById("overview-view").hidden = false;
-      window.scrollTo(0, 0);
-      if (!watching) { watching = true; A.watch(renderOverview); }
-    }, 300);
+    try { localStorage.setItem(KEY, "overview"); } catch (e) {}
+    setTimeout(function () { show("overview"); }, 300);
   });
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "thanks" || saved === "overview") show(saved);
 })();
 </script>
 </body>
