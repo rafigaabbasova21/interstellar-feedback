@@ -101,5 +101,5 @@ exception when duplicate_object then null;
 end $$;
 
 -- 7. Әкімші email-і (Authentication → Users ішінде құрған пайдаланушы)
-insert into public.admins (email) values ('admin@example.com')
+insert into public.admins (email) values ('rafiga.firuddinova@icloud.com')
 on conflict do nothing;
