@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>INTERSTELLAR · Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Cellipse cx='32' cy='32' rx='30' ry='3' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23000' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .login { max-width: 360px; }
+  .login .hero .bh { --s: 80px; }
+  .login form { gap: 18px; }
+
+  .dash { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 32px 16px 48px; animation: rise .8s both; }
+  .dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+  .dash-head .title { font-size: 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions .btn { width: auto; height: 42px; margin: 0; padding: 0 22px; font-size: 11px; letter-spacing: .22em; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 30px 0; }
+  .stat { border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; background: rgba(255,255,255,.02); }
+  .stat b { display: block; font-weight: 200; font-size: 34px; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; margin-top: 6px; font-size: 11px; line-height: 1.4; letter-spacing: .08em; color: var(--dim); }
+
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: rgba(0,0,0,.4); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px; }
+  th, td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,.07); }
+  th { font-weight: 400; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  td.n { text-align: center; font-variant-numeric: tabular-nums; }
+  td.c { max-width: 380px; line-height: 1.5; color: var(--silver); white-space: pre-wrap; }
+  td.d { white-space: nowrap; color: var(--dim); font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .none { padding: 40px; text-align: center; color: var(--faint); }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="vignette"></div>
+
+<main class="page login" id="login-view">
+  <section class="view">
+    <header class="hero">
+      <div class="bh" aria-hidden="true"><i class="glow"></i><i class="ring"></i><i class="core"></i><i class="disk"></i></div>
+      <h1 class="title">Interstellar</h1>
+    </header>
+    <form id="login">
+      <input class="input" id="pw" type="password" placeholder="Құпиясөз" autocomplete="current-password" aria-label="Құпиясөз">
+      <button class="btn" type="submit" id="go">Кіру</button>
+      <p class="err" id="lerr" role="alert"></p>
+    </form>
+  </section>
+</main>
+
+<div class="dash" id="dash" hidden>
+  <div class="dash-head">
+    <h1 class="title">Interstellar</h1>
+    <div class="actions">
+      <button class="btn" id="xls" type="button">Excel</button>
+      <button class="btn ghost" id="clear" type="button">Тазарту</button>
+      <button class="btn ghost" id="out" type="button">Шығу</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="tbl-wrap"><table id="tbl"></table></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="../assets/config.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = window.APP;
+  var sb = A.client;
+  var data = [];
+  var channel = null;
+
+  var loginView = document.getElementById("login-view");
+  var dash = document.getElementById("dash");
+  var lerr = document.getElementById("lerr");
+
+  function showDash() {
+    loginView.hidden = true;
+    dash.hidden = false;
+    load();
+    if (!channel) {
+      channel = sb.channel("admin-feedback")
+        .on("postgres_changes", { event: "*", schema: "public", table: "feedback_public" }, load)
+        .subscribe();
+    }
+  }
+  function showLogin() {
+    dash.hidden = true;
+    loginView.hidden = false;
+  }
+
+  document.getElementById("login").addEventListener("submit", function (e) {
+    e.preventDefault();
+    lerr.textContent = "";
+    if (!sb) { lerr.textContent = "Дерекқор әлі қосылмаған"; return; }
+    var go = document.getElementById("go");
+    go.disabled = true;
+    sb.auth.signInWithPassword({ email: A.config.ADMIN_EMAIL, password: document.getElementById("pw").value })
+      .then(function (res) {
+        go.disabled = false;
+        if (res.error) { lerr.textContent = "Құпиясөз қате"; return; }
+        document.getElementById("pw").value = "";
+        showDash();
+      });
+  });
+
+  document.getElementById("out").addEventListener("click", function () {
+    sb.auth.signOut().then(showLogin);
+  });
+
+  function fmtDate(s) {
+    var d = new Date(s);
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p(d.getDate()) + "." + p(d.getMonth() + 1) + "." + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function rowAvg(r) { return (r.org + r.methods + r.activity + r.creativity) / 4; }
+
+  function load() {
+    sb.from("feedback").select("*").order("created_at", { ascending: false }).then(function (res) {
+      if (res.error) {
+        console.error(res.error);
+        if (res.error.code === "PGRST301" || res.status === 401) showLogin();
+        return;
+      }
+      data = res.data;
+      render();
+    });
+  }
+
+  function render() {
+    var stats = document.getElementById("stats");
+    var items = [[data.length, "Қатысушылар"], [A.fmt(A.overall(data)), "Орташа баға"]];
+    A.CRITERIA.forEach(function (c) { items.push([A.fmt(A.avg(data, c.key)), c.label]); });
+    stats.innerHTML = "";
+    items.forEach(function (it) {
+      var d = document.createElement("div"); d.className = "stat";
+      var b = document.createElement("b"); b.textContent = it[0];
+      var s = document.createElement("span"); s.textContent = it[1];
+      d.appendChild(b); d.appendChild(s); stats.appendChild(d);
+    });
+
+    var tbl = document.getElementById("tbl");
+    tbl.innerHTML = "";
+    if (!data.length) {
+      tbl.innerHTML = '<tr><td class="none">Жауаптар жоқ</td></tr>';
+      return;
+    }
+    var head = ["Уақыты", "Аты-жөні", "Ұйымдас.", "Әдістер", "Белсенд.", "Креатив.", "Орташа", "Пікір", "Келісім"];
+    var thead = tbl.createTHead().insertRow();
+    head.forEach(function (h) { var th = document.createElement("th"); th.textContent = h; thead.appendChild(th); });
+    var tb = tbl.createTBody();
+    data.forEach(function (r) {
+      var tr = tb.insertRow();
+      var cells = [
+        [fmtDate(r.created_at), "d"], [r.name, ""],
+        [r.org, "n"], [r.methods, "n"], [r.activity, "n"], [r.creativity, "n"],
+        [A.fmt(rowAvg(r)), "n"], [r.comment || "", "c"], [r.consent ? "✓" : "—", "n"]
+      ];
+      cells.forEach(function (c) { var td = tr.insertCell(); td.textContent = c[0]; if (c[1]) td.className = c[1]; });
+    });
+  }
+
+  document.getElementById("xls").addEventListener("click", function () {
+    var rows = data.map(function (r) {
+      return {
+        "Уақыты": fmtDate(r.created_at),
+        "Аты-жөні": r.name,
+        "Сабақтың ұйымдастырылуы": r.org,
+        "Әдіс-тәсілдердің тиімділігі": r.methods,
+        "Оқушылардың белсенділігі": r.activity,
+        "Сабақтың креативтілігі": r.creativity,
+        "Орташа": Math.round(rowAvg(r) * 100) / 100,
+        "Пікір": r.comment || "",
+        "Жариялауға келісім": r.consent ? "Иә" : "Жоқ"
+      };
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{ wch: 17 }, { wch: 28 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 9 }, { wch: 60 }, { wch: 12 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Пікірлер");
+    XLSX.writeFile(wb, "interstellar-pikirler.xlsx");
+  });
+
+  document.getElementById("clear").addEventListener("click", function () {
+    if (!confirm("Барлық жауаптар біржола өшіріледі. Жалғастырасыз ба?")) return;
+    sb.from("feedback").delete().not("id", "is", null).then(function (res) {
+      if (res.error) { alert("Өшіру сәтсіз болды"); console.error(res.error); return; }
+      load();
+    });
+  });
+
+  if (sb) {
+    sb.auth.getSession().then(function (res) {
+      if (res.data && res.data.session) showDash();
+    });
+  }
+})();
+</script>
+</body>
+</html>

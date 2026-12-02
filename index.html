@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>INTERSTELLAR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Cellipse cx='32' cy='32' rx='30' ry='3' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23000' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="vignette"></div>
+
+<main class="page">
+  <!-- 1. Пікір формасы -->
+  <section id="form-view" class="view">
+    <header class="hero">
+      <div class="bh" aria-hidden="true"><i class="glow"></i><i class="ring"></i><i class="core"></i><i class="disk"></i></div>
+      <h1 class="title">Interstellar</h1>
+      <p class="sub">Сабақтан алған әсеріңіз</p>
+    </header>
+
+    <form id="fb" novalidate>
+      <input class="input" id="name" type="text" placeholder="Аты-жөніңіз" autocomplete="name" maxlength="120" aria-label="Аты-жөніңіз">
+      <div class="criteria" id="criteria"></div>
+      <textarea class="input" id="comment" rows="3" maxlength="2000" placeholder="Пікіріңіз бен ұсынысыңыз" aria-label="Пікіріңіз бен ұсынысыңыз"></textarea>
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span class="box"></span>
+        <span>Пікірімнің аты-жөніммен жалпы экранда көрсетілуіне келісемін</span>
+      </label>
+      <button class="btn" type="submit" id="send">Жіберу</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- 2. Алғыс экраны -->
+  <section id="thanks-view" class="view thanks" hidden>
+    <div class="bh" aria-hidden="true"><i class="glow"></i><i class="ring"></i><i class="core"></i><i class="disk"></i></div>
+    <h2>Пікіріңізбен бөліскеніңізге рақмет!</h2>
+    <p>Бұл — сізге менің шағын сыйлығым. Бүгінгі сабақта қолданылған әдіс-тәсілдерді өз сабақтарыңызда да пайдаланыңыз!</p>
+    <div class="sign">Ізгі тілекпен,<br>Рафига 🤍</div>
+    <a class="btn" href="https://t.me/teacherrafi" target="_blank" rel="noopener">Сыйлықты алу</a>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = window.APP;
+  var scores = {};
+  var wrap = document.getElementById("criteria");
+
+  A.CRITERIA.forEach(function (c) {
+    var row = document.createElement("div");
+    row.className = "crit";
+    row.dataset.key = c.key;
+    var html = '<span class="crit-label">' + c.label + '</span><div class="stars" role="radiogroup" aria-label="' + c.label + '">';
+    for (var i = 1; i <= 5; i++) {
+      html += '<button type="button" role="radio" aria-checked="false" aria-label="' + i + '" data-v="' + i + '">' + A.starSvg() + '</button>';
+    }
+    row.innerHTML = html + "</div>";
+    wrap.appendChild(row);
+  });
+
+  wrap.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-v]");
+    if (!b) return;
+    var row = b.closest(".crit");
+    var v = +b.dataset.v;
+    scores[row.dataset.key] = v;
+    row.classList.remove("missing");
+    row.querySelectorAll("button").forEach(function (x) {
+      var on = +x.dataset.v <= v;
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-checked", +x.dataset.v === v ? "true" : "false");
+    });
+  });
+
+  var form = document.getElementById("fb");
+  var err = document.getElementById("err");
+  var send = document.getElementById("send");
+  var nameEl = document.getElementById("name");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    err.textContent = "";
+    var name = nameEl.value.trim();
+    if (!name) { err.textContent = "Аты-жөніңізді жазыңыз"; nameEl.focus(); return; }
+
+    var missing = A.CRITERIA.filter(function (c) { return !scores[c.key]; });
+    if (missing.length) {
+      missing.forEach(function (c) {
+        var r = wrap.querySelector('[data-key="' + c.key + '"]');
+        r.classList.remove("missing"); void r.offsetWidth; r.classList.add("missing");
+      });
+      err.textContent = "Барлық критерийді бағалаңыз";
+      return;
+    }
+    if (!A.configured) { err.textContent = "Дерекқор әлі қосылмаған"; return; }
+
+    send.disabled = true;
+    A.client.from("feedback").insert({
+      name: name,
+      org: scores.org,
+      methods: scores.methods,
+      activity: scores.activity,
+      creativity: scores.creativity,
+      comment: document.getElementById("comment").value.trim() || null,
+      consent: document.getElementById("consent").checked
+    }).then(function (res) {
+      if (res.error) throw res.error;
+      document.getElementById("form-view").hidden = true;
+      document.getElementById("thanks-view").hidden = false;
+      window.scrollTo(0, 0);
+    }).catch(function (x) {
+      console.error(x);
+      err.textContent = "Жіберу сәтсіз болды. Қайталап көріңіз.";
+      send.disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>INTERSTELLAR · Live</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Cellipse cx='32' cy='32' rx='30' ry='3' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23000' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform-origin: 0 0;
+    z-index: 1;
+    display: grid; grid-template-columns: 820px 1fr; gap: 90px;
+    padding: 84px 110px 90px;
+  }
+  .stage .bh.big {
+    --s: 300px;
+    position: absolute; left: 620px; top: -40px;
+    opacity: .55;
+  }
+
+  .left { position: relative; display: flex; flex-direction: column; }
+  .left .title { font-size: 40px; }
+  .left .sub { margin-top: 22px; font-size: 18px; letter-spacing: .34em; }
+
+  .kpis { display: flex; gap: 90px; margin-top: 110px; }
+  .kpi-num {
+    font-family: var(--body); font-weight: 200;
+    font-size: 168px; line-height: .9; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .kpi-num svg { width: 46px; height: 46px; margin-top: 18px; fill: #f4f6fa; filter: drop-shadow(0 0 10px rgba(255,255,255,.6)); }
+  .kpi-label { margin-top: 22px; font-size: 16px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+
+  .bars { margin-top: auto; display: flex; flex-direction: column; gap: 34px; }
+  .bar-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 21px; }
+  .bar-top b { font-weight: 400; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .bar-track { margin-top: 14px; height: 3px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: visible; }
+  .bar-fill {
+    height: 100%; width: 0; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255,255,255,.35), #fff);
+    box-shadow: 0 0 14px rgba(255,255,255,.55);
+    transition: width 1.4s cubic-bezier(.2,.7,.2,1);
+  }
+
+  .right { position: relative; min-height: 0; display: flex; flex-direction: column; }
+  .right-head { font-size: 16px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+  .feed {
+    flex: 1; min-height: 0; overflow: hidden;
+    padding-top: 34px;
+    display: flex; flex-direction: column; gap: 22px;
+    -webkit-mask: linear-gradient(180deg, #000 78%, transparent);
+            mask: linear-gradient(180deg, #000 78%, transparent);
+  }
+  .card {
+    flex-shrink: 0;
+    padding: 28px 34px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+    backdrop-filter: blur(6px);
+  }
+  .card .who { font-size: 18px; letter-spacing: .14em; text-transform: uppercase; color: var(--silver); font-weight: 400; }
+  .card .what { margin-top: 12px; font-size: 26px; line-height: 1.45; font-weight: 300; color: var(--text); }
+  .card.new { animation: arrive 1.2s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes arrive {
+    from { opacity: 0; transform: translateY(-18px) scale(.98); box-shadow: 0 0 0 rgba(255,255,255,0); }
+    40% { box-shadow: 0 0 40px rgba(255,255,255,.18); }
+  }
+  .empty { color: var(--faint); font-size: 20px; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="vignette"></div>
+
+<div class="stage" id="stage">
+  <div class="bh big" aria-hidden="true"><i class="glow"></i><i class="ring"></i><i class="core"></i><i class="disk"></i></div>
+
+  <section class="left">
+    <h1 class="title">Interstellar</h1>
+    <p class="sub">Логикалық сызбалар</p>
+
+    <div class="kpis">
+      <div>
+        <div class="kpi-num" id="count">0</div>
+        <div class="kpi-label">Қатысушылар</div>
+      </div>
+      <div>
+        <div class="kpi-num"><span id="overall">—</span><span id="ostar"></span></div>
+        <div class="kpi-label">Орташа баға</div>
+      </div>
+    </div>
+
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="right">
+    <div class="right-head">Пікірлер</div>
+    <div class="feed" id="feed"><div class="empty" id="empty">Пікірлер күтілуде…</div></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../assets/config.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = window.APP;
+  var stage = document.getElementById("stage");
+  var feed = document.getElementById("feed");
+  var empty = document.getElementById("empty");
+  var rows = new Map();
+  var shown = new Set();
+  var first = true;
+
+  document.getElementById("ostar").innerHTML = A.starSvg();
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = "scale(" + s + ") translate(-50%, -50%)";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  var bars = document.getElementById("bars");
+  A.CRITERIA.forEach(function (c) {
+    var d = document.createElement("div");
+    d.innerHTML = '<div class="bar-top"><span>' + c.label + '</span><b data-v="' + c.key + '">—</b></div>' +
+                  '<div class="bar-track"><div class="bar-fill" data-f="' + c.key + '"></div></div>';
+    bars.appendChild(d);
+  });
+
+  function sorted() {
+    return Array.from(rows.values()).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
+  }
+
+  function render() {
+    var list = sorted();
+    document.getElementById("count").textContent = list.length;
+    document.getElementById("overall").textContent = A.fmt(A.overall(list));
+    A.CRITERIA.forEach(function (c) {
+      var v = A.avg(list, c.key);
+      bars.querySelector('[data-v="' + c.key + '"]').textContent = A.fmt(v);
+      bars.querySelector('[data-f="' + c.key + '"]').style.width = (v / 5 * 100) + "%";
+    });
+
+    var pub = list.filter(function (r) { return r.name; });
+    empty.hidden = pub.length > 0;
+    Array.from(feed.querySelectorAll(".card")).forEach(function (el) {
+      if (!rows.has(el.dataset.id)) { el.remove(); shown.delete(el.dataset.id); }
+    });
+    // Жаңалары жоғарыдан
+    for (var i = pub.length - 1; i >= 0; i--) {
+      var r = pub[i];
+      if (shown.has(r.id)) continue;
+      var card = document.createElement("article");
+      card.className = "card" + (first ? "" : " new");
+      card.dataset.id = r.id;
+      var who = document.createElement("div"); who.className = "who"; who.textContent = r.name;
+      card.appendChild(who);
+      if (r.comment) {
+        var what = document.createElement("div"); what.className = "what"; what.textContent = r.comment;
+        card.appendChild(what);
+      }
+      feed.insertBefore(card, empty.nextSibling);
+      shown.add(r.id);
+    }
+    first = false;
+  }
+
+  function load() {
+    if (!A.configured) return;
+    A.client.from("feedback_public").select("*").order("created_at", { ascending: false }).then(function (res) {
+      if (res.error) { console.error(res.error); return; }
+      rows = new Map(res.data.map(function (r) { return [r.id, r]; }));
+      render();
+    });
+  }
+
+  if (A.configured) {
+    A.client.channel("live-feedback")
+      .on("postgres_changes", { event: "*", schema: "public", table: "feedback_public" }, function (p) {
+        if (p.eventType === "INSERT") rows.set(p.new.id, p.new);
+        else if (p.eventType === "DELETE" && p.old && p.old.id) rows.delete(p.old.id);
+        render();
+      })
+      .subscribe(function (status) { if (status === "SUBSCRIBED") load(); });
+    // Байланыс үзілсе де деректер жаңарып тұруы үшін
+    setInterval(load, 30000);
+  }
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
