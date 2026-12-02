@@ -209,6 +209,38 @@ textarea.input {
 .thanks .sign { margin-top: 26px; color: var(--text); font-size: 15px; line-height: 1.6; }
 .thanks .btn { margin-top: 40px; }
 
+/* overview (after gift) */
+.ov-head { text-align: center; }
+.ov-head .bh { --s: 72px; margin: 6px auto 22px; }
+.ov-head .title { font-size: clamp(15px, 4.5vw, 24px); letter-spacing: .38em; margin-right: -.38em; }
+.ov-head .sub { margin-top: 10px; }
+.ov-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 30px 0 26px; text-align: center; }
+.ov-kpis b {
+  display: flex; align-items: flex-start; justify-content: center; gap: 6px;
+  font-weight: 200; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.ov-kpis svg { width: 18px; height: 18px; margin-top: 8px; fill: #f4f6fa; filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); }
+.ov-kpis > div > span { display: block; margin-top: 10px; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--dim); }
+.ov-bars { display: flex; flex-direction: column; gap: 18px; }
+.ov-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.ov-bar-top b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.ov-track { margin-top: 9px; height: 2px; background: rgba(255,255,255,.1); border-radius: 2px; }
+.ov-track i {
+  display: block; height: 100%; width: 0; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255,255,255,.35), #fff);
+  box-shadow: 0 0 10px rgba(255,255,255,.5);
+  transition: width 1.2s cubic-bezier(.2,.7,.2,1);
+}
+.ov-feed { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; }
+.ov-feed:empty { display: none; }
+.ov-card {
+  padding: 16px 18px;
+  border: 1px solid var(--line); border-radius: 16px;
+  background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.012));
+}
+.ov-card .who { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--silver); }
+.ov-card .what { margin-top: 8px; font-size: 15px; line-height: 1.55; }
+
 @media (min-width: 560px) {
   .page { padding: 40px 24px; }
   .crit-label { font-size: 15px; }

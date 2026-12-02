@@ -94,7 +94,34 @@
     return n ? n.toFixed(1).replace(".", ",") : "—";
   }
 
+  /* ---------- жалпы нәтижелерді тірі бақылау ---------- */
+  var watchN = 0;
+  function watch(onChange) {
+    var rows = new Map();
+    if (!client) { onChange([]); return; }
+    function emit() {
+      onChange(Array.from(rows.values()).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }));
+    }
+    function load() {
+      client.from("feedback_public").select("*").order("created_at", { ascending: false }).then(function (res) {
+        if (res.error) { console.error(res.error); return; }
+        rows = new Map(res.data.map(function (r) { return [r.id, r]; }));
+        emit();
+      });
+    }
+    client.channel("public-feedback-" + (++watchN))
+      .on("postgres_changes", { event: "*", schema: "public", table: "feedback_public" }, function (p) {
+        if (p.eventType === "INSERT") rows.set(p.new.id, p.new);
+        else if (p.eventType === "DELETE" && p.old && p.old.id) rows.delete(p.old.id);
+        emit();
+      })
+      .subscribe(function (status) { if (status === "SUBSCRIBED") load(); });
+    setInterval(load, 30000);
+    load();
+  }
+
   window.APP = {
+    watch: watch,
     client: client,
     configured: !!client,
     config: cfg,

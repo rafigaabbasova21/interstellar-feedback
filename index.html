@@ -44,7 +44,22 @@
     <h2>Пікіріңізбен бөліскеніңізге рақмет!</h2>
     <p>Бұл — сізге менің шағын сыйлығым. Бүгінгі сабақта қолданылған әдіс-тәсілдерді өз сабақтарыңызда да пайдаланыңыз!</p>
     <div class="sign">Ізгі тілекпен,<br>Рафига 🤍</div>
-    <a class="btn" href="https://t.me/teacherrafi" target="_blank" rel="noopener">Сыйлықты алу</a>
+    <a class="btn" id="gift" href="https://t.me/teacherrafi" target="_blank" rel="noopener">Сыйлықты алу</a>
+  </section>
+
+  <!-- 3. Жалпы көрініс -->
+  <section id="overview-view" class="view ov" hidden>
+    <header class="ov-head">
+      <div class="bh" aria-hidden="true"><i class="glow"></i><i class="ring"></i><i class="core"></i><i class="disk"></i></div>
+      <h1 class="title">Interstellar</h1>
+      <p class="sub">Логикалық сызбалар</p>
+    </header>
+    <div class="ov-kpis">
+      <div><b id="ov-count">0</b><span>Қатысушылар</span></div>
+      <div><b><span id="ov-avg">—</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.05 6.6.8-4.88 4.55 1.27 6.55L12 17.3l-5.84 3.25 1.27-6.55L2.55 9.45l6.6-.8z"/></svg></b><span>Орташа баға</span></div>
+    </div>
+    <div class="ov-bars" id="ov-bars"></div>
+    <div class="ov-feed" id="ov-feed"></div>
   </section>
 </main>
 
@@ -125,6 +140,49 @@
       err.textContent = "Жіберу сәтсіз болды. Қайталап көріңіз.";
       send.disabled = false;
     });
+  });
+
+  /* ---------- сыйлықтан кейін — жалпы көрініс ---------- */
+  var ovBars = document.getElementById("ov-bars");
+  var ovFeed = document.getElementById("ov-feed");
+  A.CRITERIA.forEach(function (c) {
+    var d = document.createElement("div");
+    d.className = "ov-bar";
+    d.innerHTML = '<div class="ov-bar-top"><span>' + c.label + '</span><b data-v="' + c.key + '">—</b></div>' +
+                  '<div class="ov-track"><i data-f="' + c.key + '"></i></div>';
+    ovBars.appendChild(d);
+  });
+
+  function renderOverview(list) {
+    document.getElementById("ov-count").textContent = list.length;
+    document.getElementById("ov-avg").textContent = A.fmt(A.overall(list));
+    A.CRITERIA.forEach(function (c) {
+      var v = A.avg(list, c.key);
+      ovBars.querySelector('[data-v="' + c.key + '"]').textContent = A.fmt(v);
+      ovBars.querySelector('[data-f="' + c.key + '"]').style.width = (v / 5 * 100) + "%";
+    });
+    ovFeed.innerHTML = "";
+    list.filter(function (r) { return r.name; }).forEach(function (r) {
+      var card = document.createElement("article");
+      card.className = "ov-card";
+      var who = document.createElement("div"); who.className = "who"; who.textContent = r.name;
+      card.appendChild(who);
+      if (r.comment) {
+        var what = document.createElement("div"); what.className = "what"; what.textContent = r.comment;
+        card.appendChild(what);
+      }
+      ovFeed.appendChild(card);
+    });
+  }
+
+  var watching = false;
+  document.getElementById("gift").addEventListener("click", function () {
+    setTimeout(function () {
+      document.getElementById("thanks-view").hidden = true;
+      document.getElementById("overview-view").hidden = false;
+      window.scrollTo(0, 0);
+      if (!watching) { watching = true; A.watch(renderOverview); }
+    }, 300);
   });
 })();
 </script>
